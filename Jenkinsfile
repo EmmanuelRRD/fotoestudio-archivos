@@ -238,7 +238,7 @@ pipeline {
                         echo "Actualizando y levantando contenedores en la EC2..."
                         ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 ubuntu@${EC2_HOST} '
                             set -eu
-                            cd ~/fotoestudio-app
+                            cd ~/fotoestudio-archivos
                             git fetch origin main
                             git reset --hard origin/main
                             docker compose up -d --build
