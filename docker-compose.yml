@@ -50,7 +50,7 @@ services:
     build:
       context: ./frontend-fotoestudio
       args:
-        VITE_API_URL: /api
+        VITE_API_URL: http://52.14.44.128
     restart: unless-stopped
     depends_on:
       - backend
