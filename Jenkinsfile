@@ -39,6 +39,11 @@ ${emoji} *FOTOESTUDIO - ${estado}*
 pipeline {
     agent any
 
+    environment {
+        // IP elástica de la instancia EC2
+        EC2_HOST = '52.14.44.128'
+    }
+
     stages {
 
         // 1. Obtener código fuente
@@ -77,39 +82,8 @@ pipeline {
         }
 
 
-        // 2. Construir imágenes y cargarlas en Minikube
-        stage('2. Construir e Cargar en Minikube') {
-            steps {
-                script {
-                    sh '''
-                        set -eu
-
-                        docker build -t fotoestudio-backend:latest ./fotoestudio
-                        minikube image load fotoestudio-backend:latest
-
-                        docker build -t fotoestudio-frontend:latest ./frontend-fotoestudio
-                        minikube image load fotoestudio-frontend:latest
-                    '''
-                }
-            }
-
-            post {
-                success {
-                    script {
-                        notificarEtapa('Construcción y carga de imágenes', 'SUCCESS')
-                    }
-                }
-                failure {
-                    script {
-                        notificarEtapa('Construcción y carga de imágenes', 'FAILURE')
-                    }
-                }
-            }
-        }
-
-
-        // 3. Análisis estático con SonarQube y Evaluación del Quality Gate
-        stage('3. Análisis con SonarQube') {
+        // 2. Análisis estático con SonarQube y Evaluación del Quality Gate
+        stage('2. Análisis con SonarQube') {
             steps {
                 script {
                     dir('fotoestudio') {
@@ -141,14 +115,14 @@ pipeline {
                                 '''
                             }
                         }
-                        
+
                         // Atrapamos el error del Quality Gate para que no rompa el pipeline
                         catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
                             timeout(time: 5, unit: 'MINUTES') {
                                 def qg = waitForQualityGate()
                                 if (qg.status != 'OK') {
                                     echo "⚠️ ATENCIÓN: El Quality Gate falló con estatus ${qg.status}, pero el pipeline continuará..."
-                                    
+
                                     enviarSlack(
                                         'warning',
                                         """
@@ -163,7 +137,7 @@ pipeline {
                                     )
                                 } else {
                                     echo "✅ ¡Quality Gate superado con éxito!"
-                                    
+
                                     enviarSlack(
                                         'good',
                                         """
@@ -185,36 +159,8 @@ pipeline {
         }
 
 
-        // 4. Desplegar en Kubernetes
-        stage('4. Desplegar en Kubernetes') {
-            steps {
-                script {
-                    sh '''
-                        set -eu
-
-                        minikube update-context
-                        kubectl apply -f k8s/
-                    '''
-                }
-            }
-
-            post {
-                success {
-                    script {
-                        notificarEtapa('Despliegue en Kubernetes', 'SUCCESS')
-                    }
-                }
-                failure {
-                    script {
-                        notificarEtapa('Despliegue en Kubernetes', 'FAILURE')
-                    }
-                }
-            }
-        }
-
-
-        // 5. Integrar prueba en main
-        stage('5. Merge Automático') {
+        // 3. Integrar prueba en main (la EC2 despliega desde main, por eso va antes del despliegue)
+        stage('3. Merge Automático') {
             steps {
                 script {
                     def sourceBranch = 'prueba'
@@ -280,7 +226,46 @@ pipeline {
                 }
             }
         }
-    } // <-- ¡FALTABA ESTA LLAVE PARA CERRAR EL BLOQUE 'stages'!
+
+
+        // 4. Desplegar en AWS EC2 por SSH (Docker Compose)
+        stage('4. Desplegar en AWS EC2') {
+            steps {
+                sshagent(credentials: ['ec2-ssh']) {
+                    sh '''
+                        set -eu
+
+                        echo "Actualizando y levantando contenedores en la EC2..."
+                        ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 ubuntu@${EC2_HOST} '
+                            set -eu
+                            cd ~/fotoestudio-app
+                            git fetch origin main
+                            git reset --hard origin/main
+                            docker compose up -d --build
+                            docker image prune -f
+                        '
+
+                        echo "Verificando que la aplicación responda..."
+                        curl -fsS --retry 12 --retry-delay 10 --retry-connrefused -o /dev/null "http://${EC2_HOST}/"
+                        echo "Aplicación en línea: http://${EC2_HOST}/"
+                    '''
+                }
+            }
+
+            post {
+                success {
+                    script {
+                        notificarEtapa('Despliegue en AWS EC2', 'SUCCESS')
+                    }
+                }
+                failure {
+                    script {
+                        notificarEtapa('Despliegue en AWS EC2', 'FAILURE')
+                    }
+                }
+            }
+        }
+    }
 
 
     // Acciones posteriores al pipeline
@@ -307,8 +292,8 @@ ${emoji} *FOTOESTUDIO - RESULTADO FINAL DEL PIPELINE*
 *Resultado:* ${resultado}
 *Duración:* ${currentBuild.durationString}
 
-*Etapas:* 5
-*Destino:* Kubernetes / Minikube
+*Etapas:* 4
+*Destino:* AWS EC2 (Docker Compose)
 *Integración Git:* main
 
 <${env.BUILD_URL}|Ver detalles completos en Jenkins>
