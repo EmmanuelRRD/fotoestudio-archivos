@@ -91,36 +91,41 @@ class LoginView(TokenObtainPairView):
     serializer_class = LoginTokenSerializer
 
     def post(self, request, *args, **kwargs):
-        captcha_token = request.data.get('captcha_token')
-        
-        if not captcha_token:
-            return Response(
-                {"detail": "Por favor, completa el campo de verificación (Captcha)."}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        # El captcha solo se exige si RECAPTCHA_ENABLED=True en el .env
+        captcha_activo = os.getenv('RECAPTCHA_ENABLED', 'False').strip().lower() in (
+            'true', '1', 'yes', 'on'
+        )
 
-        SECRET_KEY_V2 = os.getenv('RECAPTCHA_SECRET_KEY')
-        verify_url = "https://www.google.com/recaptcha/api/siteverify"
+        if captcha_activo:
+            captcha_token = request.data.get('captcha_token')
 
-        payload = {
-            'secret': SECRET_KEY_V2,
-            'response': captcha_token
-        }
+            if not captcha_token:
+                return Response(
+                    {"detail": "Por favor, completa el campo de verificación (Captcha)."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        try:
-            response = requests.post(verify_url, data=payload)
-            result = response.json()
-        except requests.exceptions.RequestException:
-            return Response(
-                {"detail": "No se pudo verificar el Captcha con los servidores de Google."}, 
-                status=status.HTTP_503_SERVICE_UNAVAILABLE
-            )
+            try:
+                response = requests.post(
+                    "https://www.google.com/recaptcha/api/siteverify",
+                    data={
+                        'secret': os.getenv('RECAPTCHA_SECRET_KEY'),
+                        'response': captcha_token
+                    },
+                    timeout=10
+                )
+                result = response.json()
+            except requests.exceptions.RequestException:
+                return Response(
+                    {"detail": "No se pudo verificar el Captcha con los servidores de Google."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE
+                )
 
-        #if not result.get('success'):
-        #    return Response(
-        #        {"detail": "Verificación de Captcha inválida o vencida. Inténtalo de nuevo."}, 
-        #        status=status.HTTP_400_BAD_REQUEST
-        #    )
+            if not result.get('success'):
+                return Response(
+                    {"detail": "Verificación de Captcha inválida o vencida. Inténtalo de nuevo."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
         return super().post(request, *args, **kwargs)
 
