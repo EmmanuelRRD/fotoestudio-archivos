@@ -208,14 +208,14 @@ function Dashboard() {
           >
             <span>📅</span> Citas de la Sucursal
           </button>
-        </nav>
 
-        <button
-          onClick={() => setPestanaActiva("reportes")}
-          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${pestanaActiva === "reportes" ? "bg-blue-600 text-white shadow-lg" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"}`}
-        >
-          <span>📈</span> Reportes de Citas
-        </button>
+          <button
+            onClick={() => setPestanaActiva("reportes")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${pestanaActiva === "reportes" ? "bg-blue-600 text-white shadow-lg" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"}`}
+          >
+            <span>📈</span> Reportes de Citas
+          </button>
+        </nav>
 
         <div className="mt-auto pt-6 border-t border-zinc-800 flex items-center justify-between gap-2">
           <div className="truncate">
