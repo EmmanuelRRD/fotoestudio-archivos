@@ -1,12 +1,58 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+
+    # Manejo para poca ram
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --innodb-buffer-pool-size=128M
+      --performance-schema=OFF
+      --max-connections=40
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -p$${MYSQL_ROOT_PASSWORD} --silent",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build: ./fotoestudio
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - media_data:/app/home/assets
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn --bind 0.0.0.0:8000 --workers 2 fotoestudio.wsgi:application"
+    expose:
+      - "8000"
+
   frontend:
     build:
       context: ./frontend-fotoestudio
       args:
-        VITE_API_URL: https://${DOMAIN}      # antes: http://52.14.44.128
+        VITE_API_URL: https://${DOMAIN}
     restart: unless-stopped
     depends_on:
       - backend
-    # ports: "80:80"  <-- BORRA ESTO, ahora entra por Caddy
     volumes:
       - media_data:/usr/share/nginx/media:ro
 
