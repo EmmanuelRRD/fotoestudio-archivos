@@ -100,13 +100,16 @@ pipeline {
                                     rm -f report-task.txt
 
                                     docker run --rm \
+                                      -u "$(id -u):$(id -g)" \
                                       -v "$(pwd)":/usr/src \
                                       -w /usr/src \
+                                      -e SONAR_USER_HOME=/tmp/.sonar \
                                       -e SONAR_HOST_URL="http://172.17.0.1:9000" \
                                       -e SONAR_TOKEN="${SONAR_TOKEN}" \
                                       sonarsource/sonar-scanner-cli \
                                       -Dsonar.projectKey=fotoestudio-backend \
                                       -Dsonar.sources=. \
+                                      -Dsonar.exclusions=venv/**,.venv/**,sonar-scanner/**,sonar-scanner-cli.zip,**/node_modules/**,staticfiles/**,**/migrations/** \
                                       -Dsonar.scanner.metadataFilePath=/usr/src/report-task.txt
 
                                     echo "Verificando reporte de SonarQube..."
@@ -231,7 +234,7 @@ pipeline {
         // 4. Desplegar en AWS EC2 por SSH (Docker Compose)
         stage('4. Desplegar en AWS EC2') {
             steps {
-                sshagent(credentials: ['aws-deploy']) {
+                sshagent(credentials: ['ec2-ssh']) {
                     sh '''
                         set -eu
 
