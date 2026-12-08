@@ -97,7 +97,7 @@ pipeline {
                                 sh '''
                                     set -eu
 
-                                    rm -f report-task.txt
+                                    rm -rf .scannerwork report-task.txt
 
                                     docker run --rm \
                                       -u "$(id -u):$(id -g)" \
@@ -109,7 +109,8 @@ pipeline {
                                       sonarsource/sonar-scanner-cli \
                                       -Dsonar.projectKey=fotoestudio-backend \
                                       -Dsonar.sources=. \
-                                      -Dsonar.exclusions=venv/**,.venv/**,**/node_modules/**,staticfiles/**,**/migrations/** \
+                                      -Dsonar.working.directory=/usr/src/.scannerwork \
+                                      -Dsonar.exclusions=venv/**,.venv/**,sonar-scanner/**,sonar-scanner-cli.zip,**/node_modules/**,staticfiles/**,**/migrations/** \
                                       -Dsonar.scanner.metadataFilePath=/usr/src/report-task.txt
 
                                     echo "Verificando reporte de SonarQube..."
