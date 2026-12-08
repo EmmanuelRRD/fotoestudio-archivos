@@ -5,6 +5,7 @@ import DashboardProductos from "./DashboardProductos";
 import DashboardFotografos from "./DashboardFotografos";
 import DashboardPaquetes from "./DashboardPaquetes";
 import DashboardUsuarios from "./DashboardUsuarios";
+import DashboardReportes from "./DashboardReportes";
 import Swal from "sweetalert2";
 
 function Dashboard() {
@@ -207,6 +208,13 @@ function Dashboard() {
           >
             <span>📅</span> Citas de la Sucursal
           </button>
+
+          <button
+            onClick={() => setPestanaActiva("reportes")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${pestanaActiva === "reportes" ? "bg-blue-600 text-white shadow-lg" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"}`}
+          >
+            <span>📈</span> Reportes de Citas
+          </button>
         </nav>
 
         <div className="mt-auto pt-6 border-t border-zinc-800 flex items-center justify-between gap-2">
@@ -335,6 +343,7 @@ function Dashboard() {
         {pestanaActiva === "paquetes" && <DashboardPaquetes />}
         {pestanaActiva === "usuarios" && <DashboardUsuarios />}
         {pestanaActiva === "citasAdmin" && <Citas esComponenteAdmin={true} />}
+        {pestanaActiva === "reportes" && <DashboardReportes />}
       </main>
     </div>
   );
