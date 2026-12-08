@@ -239,7 +239,7 @@ pipeline {
         // 4. Desplegar en AWS EC2 por SSH (Docker Compose)
         stage('4. Desplegar en AWS EC2') {
             steps {
-                sshagent(credentials: ['ec2-ssh']) {
+                sshagent(credentials: ['aws-deploy']) {
                     sh '''
                         set -eu
 
