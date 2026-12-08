@@ -146,22 +146,17 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "fotoestudio.wsgi.application"
 
-
-# ==================================================
-# BASE DE DATOS MYSQL
-# ==================================================
-
 DATABASES = {
     "default": {
         "ENGINE": os.getenv(
             "DB_ENGINE",
             "django.db.backends.mysql"
         ),
-        "NAME": os.getenv("DB_NAME", "fotoestudio"),
-        "USER": os.getenv("DB_USER", "fotoestudio_user"),
+        "NAME": os.getenv("DB_NAME", ""),
+        "USER": os.getenv("DB_USER", ""),
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
-        "HOST": os.getenv("DB_HOST", "db"),
-        "PORT": os.getenv("DB_PORT", "3306"),
+        "HOST": os.getenv("DB_HOST", ""),
+        "PORT": os.getenv("DB_PORT", ""),
 
         "OPTIONS": {
             "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
@@ -175,9 +170,6 @@ DATABASES = {
 }
 
 
-# ==================================================
-# VALIDACIÓN DE CONTRASEÑAS
-# ==================================================
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -208,8 +200,6 @@ USE_TZ = True
 
 
 # ==================================================
-# ARCHIVOS ESTÁTICOS
-# ==================================================
 
 STATIC_URL = "/static/"
 
@@ -231,16 +221,12 @@ MEDIA_ROOT = BASE_DIR / "home" / "assets"
 
 
 # ==================================================
-# USUARIO PERSONALIZADO
-# ==================================================
 
 AUTH_USER_MODEL = "login.Usuario"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
-# ==================================================
-# DJANGO REST FRAMEWORK
 # ==================================================
 
 REST_FRAMEWORK = {
@@ -254,8 +240,6 @@ REST_FRAMEWORK = {
 }
 
 
-# ==================================================
-# JSON WEB TOKENS
 # ==================================================
 
 SIMPLE_JWT = {
@@ -273,14 +257,10 @@ SIMPLE_JWT = {
 
 
 # ==================================================
-# CAPTCHA GOOGLE
-# ==================================================
 
 RECAPTCHA_SECRET_KEY = os.getenv("RECAPTCHA_SECRET_KEY", "")
 
 
-# ==================================================
-# SEGURIDAD HTTP / HTTPS
 # ==================================================
 
 SECURE_SSL_REDIRECT = env_bool(
