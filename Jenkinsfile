@@ -192,8 +192,12 @@ pipeline {
 
                                 echo "Integrando $SOURCE_BRANCH en main..."
 
-                                git merge --no-ff "origin/$SOURCE_BRANCH" \
-                                    -m "Merge automático desde $SOURCE_BRANCH [Jenkins]" || true
+                                if ! git merge --no-ff "origin/$SOURCE_BRANCH" \
+                                    -m "Merge automático desde $SOURCE_BRANCH [Jenkins]"; then
+                                    git merge --abort || true
+                                    echo "ERROR: conflicto al integrar $SOURCE_BRANCH en main. Resuélvelo a mano y vuelve a ejecutar."
+                                    exit 1
+                                fi
 
                                 echo "Preparando autenticación..."
 
